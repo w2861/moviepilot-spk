@@ -13,21 +13,31 @@ def rules(text):
     stage = stages[0]
     refs = re.findall(r'(?m)^ARG MOVIEPILOT_PLUGINS_REF="([A-Za-z0-9_./-]+)"', stage)
     directories = re.findall(r'cp -a "\$\{plugin_root\}/(plugins\.v\d+)/\." /plugins/;?', stage)
-    flags = re.findall(r'select\(\.value\.(v\d+) == true\)', stage)
+    flags = re.findall(r'select$\.value\.(v\d+) == true$', stage)
     if len(refs) != 1 or len(directories) != 1 or len(flags) > 1:
         raise ValueError('Official plugin rules changed: review required; refusing a v2/v3 fallback')
     # Reject additional commands: unknown changes must not silently use stale rules.
     known = [
+        r'ARG TARGETARCH',
         r'ARG MOVIEPILOT_PLUGINS_REF="[A-Za-z0-9_./-]+"', r'RUN set -eu;',
         r'test -n "\$\{MOVIEPILOT_PLUGINS_REF\}";',
         r'curl -fsSL "https://github.com/jxxghp/MoviePilot-Plugins/archive/\$\{MOVIEPILOT_PLUGINS_REF\}.zip" -o /tmp/plugins.zip;',
         r'busybox unzip -q /tmp/plugins.zip -d /tmp/plugins-src;',
-        r'plugin_root="\$\(find /tmp/plugins-src -mindepth 1 -maxdepth 1 -type d -print -quit\)";',
+        r'plugin_root="\$$find /tmp/plugins-src -mindepth 1 -maxdepth 1 -type d -print -quit$";',
         r'test -n "\$\{plugin_root\}";', r'mkdir -p /plugins;',
         r'cp -a "\$\{plugin_root\}/plugins\.v\d+/\." /plugins/;?',
-        r"jq -r 'to_entries\[\] \| select\(\.value\.v\d+ == true\) \| \.key' \"\$\{plugin_root\}/package.json\" \| awk '\{print tolower\(\$0\)\}' \|",
-        r'while read -r plugin_id; do', r'if \[ ! -d "/plugins/\$\{plugin_id\}" \]; then',
+        r"jq -r 'to_entries$$$$ \| select$\.value\.v\d+ == true$ \| \.key' \"\$\{plugin_root\}/package.json\" \| awk '\{print tolower$\$0$\}' \|",
+        r'while read -r plugin_id; do', r'if $$ ! -d "/plugins/\$\{plugin_id\}" $$; then',
         r'cp -a "\$\{plugin_root\}/plugins/\$\{plugin_id\}" /plugins/;', r'fi;', r'done',
+        r'case "\$\{TARGETARCH:-\$$uname -m$\}" in',
+        r'arm64\|aarch64\) native=arm64; other=x64 ;;',
+        r'amd64\|x86_64\) native=x64; other=arm64 ;;',
+        r'\*\) exit 0 ;;',
+        r'esac;',
+        r'for archive in /plugins/lunatvsource/vendor/n_m3u8dl_re/N_m3u8DL-RE_\*_linux-"\$\{native\}"_\*\.tar\.gz; do',
+        r'$$ -s "\$archive" $$ \|\| continue;',
+        r'counterpart="\$\{archive%_linux-\*\}_linux-\$\{other\}_\$\{archive##\*_linux-\$\{native\}_\}";',
+        r'if $$ -f "\$counterpart" $$; then rm -- "\$counterpart"; fi;',
     ]
     for line in stage.splitlines():
         line = line.strip().removesuffix('\\').strip()
@@ -54,7 +64,7 @@ def copy_plugins(source, destination, directory, flag):
                 shutil.copytree(source / 'plugins' / plugin_id, destination / plugin_id)
 
 
-if __name__ == '__main__':
+if __name__ == '__&#8203;main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('dockerfile', type=Path)
     parser.add_argument('--source', type=Path)
