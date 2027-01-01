@@ -38,7 +38,6 @@ jobs:
           else
             echo "should_build=true" >> "${GITHUB_OUTPUT}"
           fi
-
   cross:
     needs: resolve
     if: needs.resolve.outputs.should_build == 'true'
@@ -48,15 +47,6 @@ jobs:
         include:
           - arch: x86_64
             spksrc_arch: x64
-            dsm: '7.1'
-          - arch: armv8
-            spksrc_arch: rtd1296
-            dsm: '7.1'
-          - arch: x86_64
-            spksrc_arch: x64
-            dsm: '7.2'
-          - arch: armv8
-            spksrc_arch: rtd1619b
             dsm: '7.2'
     runs-on: ubuntu-24.04
     steps:
@@ -85,20 +75,8 @@ jobs:
       matrix:
         include:
           - arch: x86_64
-            dsm: '7.1'
-            runner: ubuntu-24.04
-            node: '18'
-          - arch: armv8
-            dsm: '7.1'
-            runner: ubuntu-24.04-arm
-            node: '18'
-          - arch: x86_64
             dsm: '7.2'
             runner: ubuntu-24.04
-            node: '22'
-          - arch: armv8
-            dsm: '7.2'
-            runner: ubuntu-24.04-arm
             node: '22'
     runs-on: ${{ matrix.runner }}
     steps:
@@ -150,10 +128,10 @@ jobs:
         run: |
           tag="moviepilot-v${VERSION}"
           count="$(find release-assets -maxdepth 1 -type f -name '*.spk' | wc -l)"
-          [ "${count}" -eq 4 ] || { echo "SPK 数量异常：${count}/4"; exit 1; }
+          [ "${count}" -eq 1 ] || { echo "SPK 数量异常：${count}/1"; exit 1; }
           gh release view "${tag}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1 && \
             gh release delete "${tag}" --yes --repo "${GITHUB_REPOSITORY}"
           gh release create "${tag}" release-assets/*.spk --latest \
             --repo "${GITHUB_REPOSITORY}" \
-            --title "MoviePilot v${VERSION} for DSM 7.1 / 7.2" \
-            --notes "基于群晖官方工具链交叉编译。DSM 7.1 使用 Node.js 18，DSM 7.2 使用 Node.js 22；均提供 x86_64、armv8 套件。"
+            --title "MoviePilot v${VERSION} for DSM 7.2 (x86_64)" \
+            --notes "基于群晖官方工具链交叉编译。仅提供 DSM 7.2 x86_64 套件，使用 Node.js 22。"
